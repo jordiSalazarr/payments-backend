@@ -1,0 +1,510 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Payments Service",
+    "description": "Event-sourced payments API (wallets, users, transfers).",
+    "version": "1.0.0"
+  },
+  "host": "localhost:8088",
+  "basePath": "/v1",
+  "schemes": [
+    "http"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Liveness probe",
+        "responses": {
+          "200": {
+            "description": "Service is reachable",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "example": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": [
+          "user"
+        ],
+        "summary": "Get user by mail",
+        "parameters": [
+          {
+            "name": "mail",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "description": "Email address used to lookup the user"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User found",
+            "schema": {
+              "$ref": "#/definitions/User"
+            }
+          },
+          "400": {
+            "$ref": "#/responses/ErrorResponse"
+          },
+          "404": {
+            "$ref": "#/responses/ErrorResponse"
+          },
+          "500": {
+            "$ref": "#/responses/ErrorResponse"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "user"
+        ],
+        "summary": "Create user",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CreateUserRequest"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "User created",
+            "schema": {
+              "$ref": "#/definitions/StatusResponse"
+            }
+          },
+          "400": {
+            "$ref": "#/responses/ErrorResponse"
+          },
+          "500": {
+            "$ref": "#/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/accounts": {
+      "post": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Create wallet account",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CreateAccountRequest"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Account created",
+            "schema": {
+              "$ref": "#/definitions/CreateAccountResponse"
+            }
+          },
+          "400": {
+            "$ref": "#/responses/ErrorResponse"
+          },
+          "500": {
+            "$ref": "#/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/wallets/{id}": {
+      "get": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Get wallet/account by id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Wallet/account id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wallet found",
+            "schema": {
+              "$ref": "#/definitions/Wallet"
+            }
+          },
+          "500": {
+            "$ref": "#/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/wallets/credit": {
+      "post": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Credit funds to a wallet",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CreditWalletRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wallet credited",
+            "schema": {
+              "$ref": "#/definitions/StatusResponse"
+            }
+          },
+          "400": {
+            "$ref": "#/responses/ErrorResponse"
+          },
+          "500": {
+            "$ref": "#/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/wallet_transfers/{wallet_id}": {
+      "get": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "List wallet movements",
+        "parameters": [
+          {
+            "name": "wallet_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Wallet/account id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wallet movements",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/AccountMove"
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/responses/ErrorResponse"
+          }
+        }
+      }
+    },
+    "/transfers": {
+      "post": {
+        "tags": [
+          "transfer"
+        ],
+        "summary": "Create transfer between wallets",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CreateTransferRequest"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Transfer created",
+            "schema": {
+              "$ref": "#/definitions/StatusResponse"
+            }
+          },
+          "400": {
+            "$ref": "#/responses/ErrorResponse"
+          },
+          "500": {
+            "$ref": "#/responses/ErrorResponse"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Money": {
+      "type": "object",
+      "properties": {
+        "Amount": {
+          "type": "integer",
+          "format": "int64",
+          "example": 1000
+        },
+        "Currency": {
+          "type": "string",
+          "example": "USD"
+        }
+      }
+    },
+    "User": {
+      "type": "object",
+      "properties": {
+        "ID": {
+          "type": "string",
+          "example": "86f75d3c-9a82-4c3b-bd5e-4df0f9f692f0"
+        },
+        "Name": {
+          "type": "string",
+          "example": "Jane Doe"
+        },
+        "Mail": {
+          "type": "string",
+          "example": "jane@example.com"
+        },
+        "CreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "UpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "Wallet": {
+      "type": "object",
+      "properties": {
+        "Id": {
+          "type": "string",
+          "example": "a1b2c3"
+        },
+        "UserId": {
+          "type": "string",
+          "example": "user-123"
+        },
+        "Title": {
+          "type": "string",
+          "example": "Main wallet"
+        },
+        "Balance": {
+          "$ref": "#/definitions/Money"
+        },
+        "CreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "UpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "AccountMove": {
+      "type": "object",
+      "properties": {
+        "Id": {
+          "type": "string",
+          "example": "move-123"
+        },
+        "AccountID": {
+          "type": "string",
+          "example": "wallet-123"
+        },
+        "Amount": {
+          "$ref": "#/definitions/Money"
+        },
+        "Currency": {
+          "type": "string",
+          "example": "USD"
+        },
+        "CreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "Kind": {
+          "type": "string",
+          "example": "credit"
+        }
+      }
+    },
+    "CreateUserRequest": {
+      "type": "object",
+      "required": [
+        "Mail",
+        "Name",
+        "Password",
+        "Currency"
+      ],
+      "properties": {
+        "Name": {
+          "type": "string",
+          "example": "Jane Doe"
+        },
+        "Mail": {
+          "type": "string",
+          "example": "jane@example.com"
+        },
+        "Password": {
+          "type": "string",
+          "format": "password"
+        },
+        "Currency": {
+          "type": "string",
+          "example": "USD"
+        }
+      }
+    },
+    "CreateAccountRequest": {
+      "type": "object",
+      "required": [
+        "UserId",
+        "InitialBalance",
+        "Title",
+        "Currency"
+      ],
+      "properties": {
+        "UserId": {
+          "type": "string",
+          "example": "user-123"
+        },
+        "InitialBalance": {
+          "type": "integer",
+          "format": "int64",
+          "example": 10000
+        },
+        "Title": {
+          "type": "string",
+          "example": "Savings"
+        },
+        "Currency": {
+          "type": "string",
+          "example": "USD"
+        }
+      }
+    },
+    "CreateAccountResponse": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "example": "wallet-123"
+        }
+      }
+    },
+    "CreditWalletRequest": {
+      "type": "object",
+      "required": [
+        "WalletId",
+        "Amount",
+        "Currency"
+      ],
+      "properties": {
+        "WalletId": {
+          "type": "string",
+          "example": "wallet-123"
+        },
+        "Amount": {
+          "type": "integer",
+          "format": "int64",
+          "example": 2500
+        },
+        "Currency": {
+          "type": "string",
+          "example": "USD"
+        }
+      }
+    },
+    "CreateTransferRequest": {
+      "type": "object",
+      "required": [
+        "Name",
+        "FromAccount",
+        "ToAccount",
+        "Amount",
+        "Currency"
+      ],
+      "properties": {
+        "Name": {
+          "type": "string",
+          "example": "Rent"
+        },
+        "Description": {
+          "type": "string",
+          "example": "September rent"
+        },
+        "Category": {
+          "type": "string",
+          "example": "housing"
+        },
+        "FromAccount": {
+          "type": "string",
+          "example": "wallet-123"
+        },
+        "ToAccount": {
+          "type": "string",
+          "example": "wallet-456"
+        },
+        "Amount": {
+          "type": "integer",
+          "format": "int64",
+          "example": 120000
+        },
+        "Currency": {
+          "type": "string",
+          "example": "USD"
+        }
+      }
+    },
+    "StatusResponse": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "example": "ok"
+        }
+      }
+    }
+  },
+  "responses": {
+    "ErrorResponse": {
+      "description": "Error payload",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "user not found"
+          }
+        }
+      }
+    }
+  }
+}

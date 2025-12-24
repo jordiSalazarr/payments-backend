@@ -1,0 +1,5 @@
+development:
+  dialect: postgres
+  datasource: postgresql://postgres:password@localhost:5432/paymentsdb?sslmode=disable
+  dir: db/migrations
+  table: gorp_migrations

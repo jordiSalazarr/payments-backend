@@ -1,0 +1,45 @@
+version: "3.9"
+
+services:
+  # --- KurrentDB (Event Store compatible) ---
+  kurrentdb:
+    platform: linux/amd64
+    image: docker.kurrent.io/kurrent-latest/kurrentdb:latest
+    container_name: kurrentdb-node
+    command:
+      [
+        "--insecure",
+        "--run-projections=All",
+        "--enable-atom-pub-over-http"
+      ]
+    ports:
+      - "2113:2113"   # HTTP + gRPC API
+    volumes:
+      - kurrent-data:/var/lib/eventstore
+    restart: unless-stopped
+    networks:
+      - appnet
+
+  # --- PostgreSQL (for projections + read models) ---
+  postgres:
+    image: postgres:16
+    container_name: paymentsdb
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: paymentsdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - appnet
+
+networks:
+  appnet:
+    driver: bridge
+
+volumes:
+  kurrent-data:
+  pg-data:
